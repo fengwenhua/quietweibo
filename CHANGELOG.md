@@ -1,5 +1,13 @@
 # 更新日志
 
+## 0.1.11 - 2026-12-06
+
+- 继续拦截新版首页右下角红包/任务浮层：
+  - 结构扫描 `com.sina.weibo.business.floating.*` 的 `boolean h()`；
+  - 兼容 `StreamFloatRpViewCenter`；
+  - 拦截 WBox 图片悬浮 `WBXAdPicFloatView#isValid`。
+- 继续适配微博 16.12.0（8299）。
+
 ## 0.1.10 - 2026-12-06
 
 - 悬浮广告拦截改为结构扫描：遍历 `com.sina.weibo.business.floating.*` 中

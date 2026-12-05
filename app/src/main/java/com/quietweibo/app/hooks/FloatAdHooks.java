@@ -81,8 +81,30 @@ final class FloatAdHooks {
             // 新版首页右下角“必得红包/点击激活”等 AdFloating* 悬浮广告。
             // 这些类的 DEX 真名可能是短混淆名，按 floating 包 + h() 结构扫描。
             int floating = installFloatingCanShow(module, f, cl);
+
+            // 另一套“微博红包/必得”浮层：StreamFloatRpViewCenterV2 -> StreamRpView。
+            Class<?> streamRp = HookKit.findClassOptional(module, f, cl,
+                    "com.sina.weibo.cm.a.f");
+            if (streamRp != null) {
+                for (String method : new String[]{"c", "d"}) {
+                    Method create = HookKit.findMethodQuiet(streamRp, method,
+                            android.content.Context.class);
+                    HookKit.install(module, f, "StreamFloatRpViewCenter#" + method,
+                            create, HookKit.skipVoid(module, f,
+                                    "StreamFloatRpViewCenter#" + method + " skipped"));
+                }
+            }
+
+            // WBox 图片悬浮（float_wbox_container）也可能承载红包/任务浮层。
+            Class<?> wbxFloat = HookKit.findClassOptional(module, f, cl,
+                    "com.sina.weibo.business.wbox.pic.WBXAdPicFloatView");
+            if (wbxFloat != null) {
+                Method valid = HookKit.findMethodQuiet(wbxFloat, "isValid");
+                HookKit.install(module, f, "WBXAdPicFloatView#isValid", valid,
+                        HookKit.constBool(module, f, "WBXAdPicFloatView#isValid -> false", false));
+            }
             HookState.note(f, "悬浮广告：AdVisionFloatHandler#getView + FloatViewFactory(type=1)"
-                    + " + AdFloating#h " + floating + " 个");
+                    + " + AdFloating#h " + floating + " 个 + StreamRp + WBox");
         } catch (Throwable t) {
             HookKit.error(module, f.id + " install aborted", t);
             HookState.note(f, "安装异常");
