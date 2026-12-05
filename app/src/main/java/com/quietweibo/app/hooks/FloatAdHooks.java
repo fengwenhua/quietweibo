@@ -78,22 +78,11 @@ final class FloatAdHooks {
                         HookKit.skipVoid(module, f, "AdVisionFloatManager#j skipped"));
             }
 
-            // 新版首页右下角“必得红包/点击激活”等浮动广告。
-            Class<?> floatingBase = HookKit.findClassOptional(module, f, cl,
-                    "com.sina.weibo.business.floating.BaseAdFloatingView");
-            if (floatingBase != null) {
-                Method canShow = HookKit.findMethodQuiet(floatingBase, "h");
-                HookKit.install(module, f, "BaseAdFloatingView#h", canShow,
-                        HookKit.constBool(module, f, "BaseAdFloatingView#h -> false", false));
-            }
-            Class<?> redPacket = HookKit.findClassOptional(module, f, cl,
-                    "com.sina.weibo.business.floating.AdFloatingRedPacketView");
-            if (redPacket != null) {
-                Method canShow = HookKit.findMethodQuiet(redPacket, "h");
-                HookKit.install(module, f, "AdFloatingRedPacketView#h", canShow,
-                        HookKit.constBool(module, f, "AdFloatingRedPacketView#h -> false", false));
-            }
-            HookState.note(f, "悬浮广告：AdVisionFloatHandler#getView + FloatViewFactory(type=1) + BaseAdFloatingView");
+            // 新版首页右下角“必得红包/点击激活”等 AdFloating* 悬浮广告。
+            // 这些类的 DEX 真名可能是短混淆名，按 floating 包 + h() 结构扫描。
+            int floating = installFloatingCanShow(module, f, cl);
+            HookState.note(f, "悬浮广告：AdVisionFloatHandler#getView + FloatViewFactory(type=1)"
+                    + " + AdFloating#h " + floating + " 个");
         } catch (Throwable t) {
             HookKit.error(module, f.id + " install aborted", t);
             HookState.note(f, "安装异常");
@@ -121,6 +110,40 @@ final class FloatAdHooks {
             }
             return chain.proceed();
         };
+    }
+
+    private static int installFloatingCanShow(XposedModule module, Feature f, ClassLoader cl) {
+        int count = 0;
+        try {
+            for (String name : DexInventory.classNames(cl)) {
+                if (!name.startsWith("com.sina.weibo.business.floating.")
+                        || name.contains("$")) {
+                    continue;
+                }
+                Class<?> cls = classOrNull(cl, name);
+                if (cls == null || cls.isInterface()) {
+                    continue;
+                }
+                Method canShow = HookKit.findMethodQuiet(cls, "h");
+                if (canShow == null || canShow.getReturnType() != boolean.class
+                        || canShow.getParameterTypes().length != 0) {
+                    continue;
+                }
+                if (HookKit.install(module, f, "AdFloating#" + simpleName(name) + "#h", canShow,
+                        HookKit.constBool(module, f,
+                                "AdFloating#" + simpleName(name) + "#h -> false", false))) {
+                    count++;
+                }
+            }
+        } catch (Throwable t) {
+            HookKit.warn(module, f.id + " floating scan failed: " + t);
+        }
+        return count;
+    }
+
+    private static String simpleName(String name) {
+        int i = name.lastIndexOf('.');
+        return i >= 0 ? name.substring(i + 1) : name;
     }
 
     private static Class<?> findFirst(XposedModule module, Feature f, ClassLoader cl,
