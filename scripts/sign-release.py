@@ -119,7 +119,7 @@ def main():
         if "application-debuggable" in badging:
             raise RuntimeError("Release must not be debuggable")
         digest = hashlib.sha256(target.read_bytes()).hexdigest()
-        (args.out / (name + ".sha256")).write_text(digest + "  " + name + "\n")
+        (args.out / "SHA256SUMS").write_text(digest + "  " + name + "\n")
         manifest = args.out / "release-manifest.json"
         manifest.write_text(
             json.dumps(

@@ -4,15 +4,15 @@
 [libxposed](https://github.com/libxposed) Modern API 102，纯 Java 实现，独立 APK，
 不需要改包、不需要 Xposed 旧 API。
 
-> 当前版本 **0.1.8**，目标应用 **微博 16.11.0（versionCode 8250）**。
-> 已对 16.11.0 的 20 个应用 DEX 校验 **60/60 锚点**，并在真机日志确认全部功能挂载；
-> 16.10.3 为最初的静态分析样本，同样在兼容清单内。
+> 当前版本 **0.1.9**，目标应用 **微博 16.12.0（versionCode 8299）**。
+> 已对 16.12.0 的 21 个应用 DEX 校验 **60/60 锚点**，并在真机日志确认全部功能挂载；
+> 16.11.0 / 16.10.3 也在兼容清单内。
 > 除静态锚点外，AD-14 会在运行时扫描 DEX 类名/结构补挂载点，尽量保证微博升级后仍可用。
 > ⚠️ 本项目与微博官方无任何关联，仅供学习、研究和个人设备使用。
 > 使用前请阅读文末的[免责声明](#免责声明)。
 
 工程骨架来自 [静盒 (QuietBox)](https://github.com/yigenhuobah/quietbox)（MIT）。
-Hook 目标来自对微博 16.10.3 / 16.11.0 `base.apk` 的独立静态分析。
+Hook 目标来自对微博 16.10.3 / 16.11.0 / 16.12.0 `base.apk` 的独立静态分析。
 
 ---
 
@@ -132,12 +132,13 @@ AD-14 只读取 APK 内 `classes*.dex` 的类名（不加载、不执行目标�
 
 | 微博版本 | versionCode |
 |---|---|
+| 16.12.0 | 8299 |
 | 16.11.0 | 8250 |
 | 16.10.3 | 8234 |
 
 设置页顶部状态卡会显示当前注入的微博版本属于哪一类：
 
-- **已测试**：显示“兼容性：已测试（最新兼容 16.11.0）”；
+- **已测试**：显示“兼容性：已测试（最新兼容 16.12.0）”；
 - **未测试**：显示“兼容性：未测试”，并在状态卡下方显示红色高亮横幅；
   模块仍会按 16.10+ / 17+ 尽力兼容运行，方便先升级再反馈。
 
@@ -175,7 +176,7 @@ python3 tools/check-anchors.py <dex 目录或文件...>
 ```
 
 2026-11-08 对 16.10.3 的 21 个应用 DEX 体检结果：**60 个锚点全部 OK**；
-2026-11-08 对 16.11.0 的 20 个应用 DEX 复验：**60 个锚点全部 OK，0 个必需锚点缺失**。
+2026-12-06 对 16.12.0 的 21 个应用 DEX 复验：**60 个锚点全部 OK，0 个必需锚点缺失**。
 
 ---
 
@@ -236,17 +237,17 @@ app/src/main/java/com/quietweibo/app/
 # debug 产物：app/build/outputs/apk/debug/app-debug.apk
 ```
 
-当前本地结果：**82 个 JVM 单测通过，`assembleDebug` 成功**。
+当前本地结果：**84 个 JVM 单测通过，`assembleDebug` 成功**。
 
 ### CI 与正式发布
 
 - `.github/workflows/build.yml`：push/PR 自动跑单测、Lint、debug 构建，并上传 debug APK。
 - `.github/workflows/release.yml`：手动输入已提交的 `v版本` tag；build job 只产 unsigned APK，
-  sign job 在受保护的 `release` 环境里签名，publish job 回读四个附件校验后发布。
+  sign job 在受保护的 `release` 环境里签名，publish job 回读两个附件校验后发布。
 - `.github/workflows/bootstrap-signing.yml`：一次性在 GitHub Runner 生成 release keystore 与
   manifest 密钥，私钥直接写入 `release` 环境 Secret，不落本地、不进 artifact。
-- 正式 Release 四附件：`QuietWeibo-{version}.apk`、`.apk.sha256`、`release-manifest.json`、
-  `release-manifest.sig`；主仓与 `Xposed-Modules-Repo/io.github.fengwenhua.quietweibo` 使用同一组附件。
+- 正式 Release 公开附件：`QuietWeibo-{version}.apk`、`SHA256SUMS`；
+  `release-manifest.json` / `.sig` 只在 Actions 内部用于校验，不对外上传。
 
 首次初始化签名后，`release-trust.properties` 与 `.github/trust/release-certificate.pem`
 必须提交；之后每次发布只需更新 `version.properties`、发布说明和 tag。
@@ -258,7 +259,7 @@ Xposed 模块仓：
 
 ### 真机验证（2026-11-08）
 
-设备：OPPO PKH110 / Android 16 / LSPosed API 102；目标微博 **16.11.0（8250）**，16.10.3 为上一版样本。
+设备：小米 / Android 16 / LSPosed API 102；目标微博 **16.12.0（8299）**，16.11.0 / 16.10.3 为历史兼容版本。
 
 已确认：
 

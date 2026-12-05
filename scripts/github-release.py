@@ -118,10 +118,11 @@ def artifacts(directory):
         check=True,
         capture_output=True,
     )
-    sha = directory / (apk.name + ".sha256")
+    sha = directory / "SHA256SUMS"
     if sha.read_text() != digest + "  " + apk.name + "\n":
         raise RuntimeError("Checksum asset mismatch")
-    return [apk, sha, directory / "release-manifest.json", directory / "release-manifest.sig"]
+    # 公开发布只保留 APK 和 SHA256SUMS；manifest/sig 仅用于内部校验。
+    return [apk, sha]
 
 
 def find_release(api, base, tag):

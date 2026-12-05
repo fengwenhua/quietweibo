@@ -18,14 +18,15 @@ import java.util.List;
  */
 public final class VersionGate {
 
-    /** 最新已测试版本：微博 16.11.0（versionCode 8250）。 */
-    public static final String SUPPORTED_VERSION = "16.11.0";
+    /** 最新已测试版本：微博 16.12.0（versionCode 8299）。 */
+    public static final String SUPPORTED_VERSION = "16.12.0";
 
     /** 最新已测试版本的 versionCode。 */
-    public static final long SUPPORTED_VERSION_CODE = 8250L;
+    public static final long SUPPORTED_VERSION_CODE = 8299L;
 
     /** 已测试兼容版本，必须从新到旧。 */
     private static final TestedVersion[] TESTED = {
+            new TestedVersion("16.12.0", 8299L),
             new TestedVersion("16.11.0", 8250L),
             new TestedVersion("16.10.3", 8234L),
     };

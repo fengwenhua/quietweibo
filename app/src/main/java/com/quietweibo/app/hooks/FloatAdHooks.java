@@ -77,7 +77,23 @@ final class FloatAdHooks {
                 HookKit.install(module, f, "AdVisionFloatManager#j", show,
                         HookKit.skipVoid(module, f, "AdVisionFloatManager#j skipped"));
             }
-            HookState.note(f, "悬浮广告：AdVisionFloatHandler#getView + FloatViewFactory(type=1)");
+
+            // 新版首页右下角“必得红包/点击激活”等浮动广告。
+            Class<?> floatingBase = HookKit.findClassOptional(module, f, cl,
+                    "com.sina.weibo.business.floating.BaseAdFloatingView");
+            if (floatingBase != null) {
+                Method canShow = HookKit.findMethodQuiet(floatingBase, "h");
+                HookKit.install(module, f, "BaseAdFloatingView#h", canShow,
+                        HookKit.constBool(module, f, "BaseAdFloatingView#h -> false", false));
+            }
+            Class<?> redPacket = HookKit.findClassOptional(module, f, cl,
+                    "com.sina.weibo.business.floating.AdFloatingRedPacketView");
+            if (redPacket != null) {
+                Method canShow = HookKit.findMethodQuiet(redPacket, "h");
+                HookKit.install(module, f, "AdFloatingRedPacketView#h", canShow,
+                        HookKit.constBool(module, f, "AdFloatingRedPacketView#h -> false", false));
+            }
+            HookState.note(f, "悬浮广告：AdVisionFloatHandler#getView + FloatViewFactory(type=1) + BaseAdFloatingView");
         } catch (Throwable t) {
             HookKit.error(module, f.id + " install aborted", t);
             HookState.note(f, "安装异常");
