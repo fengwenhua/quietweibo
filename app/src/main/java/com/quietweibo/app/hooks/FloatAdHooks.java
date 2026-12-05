@@ -100,6 +100,10 @@ final class FloatAdHooks {
                     "com.sina.weibo.business.wbox.pic.WBXAdPicFloatView");
             if (wbxFloat != null) {
                 Method valid = HookKit.findMethodQuiet(wbxFloat, "isValid");
+                if (valid == null) {
+                    // Kotlin 的 isValid 在 DEX 里可能被混淆成 d()。
+                    valid = HookKit.findMethodQuiet(wbxFloat, "d");
+                }
                 HookKit.install(module, f, "WBXAdPicFloatView#isValid", valid,
                         HookKit.constBool(module, f, "WBXAdPicFloatView#isValid -> false", false));
             }
