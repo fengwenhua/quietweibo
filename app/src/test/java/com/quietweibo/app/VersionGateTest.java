@@ -15,15 +15,16 @@ public class VersionGateTest {
     public void testedVersionsAreNewestFirst() {
         List<VersionGate.TestedVersion> versions = VersionGate.testedVersions();
         assertTrue(versions.size() >= 2);
-        assertEquals("16.12.0", versions.get(0).name);
-        assertEquals("16.11.0", versions.get(1).name);
-        assertEquals("16.12.0", VersionGate.latestTestedVersion());
-        assertEquals(8299L, versions.get(0).versionCode);
-        assertEquals(8250L, versions.get(1).versionCode);
+        assertEquals("16.12.1", versions.get(0).name);
+        assertEquals("16.12.0", versions.get(1).name);
+        assertEquals("16.12.1", VersionGate.latestTestedVersion());
+        assertEquals(8311L, versions.get(0).versionCode);
+        assertEquals(8299L, versions.get(1).versionCode);
     }
 
     @Test
     public void testedVersionsAreRecognised() {
+        assertTrue(VersionGate.isTested("16.12.1"));
         assertTrue(VersionGate.isTested("16.12.0"));
         assertTrue(VersionGate.isTested("16.11.0"));
         assertTrue(VersionGate.isTested("16.10.3"));

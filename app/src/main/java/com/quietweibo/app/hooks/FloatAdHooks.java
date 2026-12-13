@@ -1,6 +1,8 @@
 package com.quietweibo.app.hooks;
 
 import android.app.Activity;
+import android.content.res.Resources;
+import android.view.View;
 
 import com.quietweibo.app.Feature;
 import com.quietweibo.app.HookState;
@@ -107,8 +109,13 @@ final class FloatAdHooks {
                 HookKit.install(module, f, "WBXAdPicFloatView#isValid", valid,
                         HookKit.constBool(module, f, "WBXAdPicFloatView#isValid -> false", false));
             }
+            // 另一套首页右下角红包浮层：com.sina.weibo.view.FloatingWindow
+            // 由 FloatingWindowManagerImp 统一挂载，内部子 View 带红包布局的专属 id。
+            // 只在确认是红包布局时隐藏，避免误伤直播/通知等正常悬浮窗。
+            installFloatingWindowRedPacket(module, f, cl);
+
             HookState.note(f, "悬浮广告：AdVisionFloatHandler#getView + FloatViewFactory(type=1)"
-                    + " + AdFloating#h " + floating + " 个 + StreamRp + WBox");
+                    + " + AdFloating#h " + floating + " 个 + StreamRp + WBox + FloatingWindow(红包)");
         } catch (Throwable t) {
             HookKit.error(module, f.id + " install aborted", t);
             HookState.note(f, "安装异常");
@@ -136,6 +143,60 @@ final class FloatAdHooks {
             }
             return chain.proceed();
         };
+    }
+
+    /**
+     * 隐藏 {@code FloatingWindow} 里承载的“必得 xx 元 / 点击激活”红包浮层。
+     *
+     * <p>这个浮层不是广告 SDK View，而是微博自己的通用悬浮窗容器，子布局里固定包含
+     * {@code init_amount_tv}、{@code init_rp_layout_rl} 等红包专属 id。这里不按类名
+     * 或文案判断，只按子 View id 判断，因此直播、通知等正常 FloatingWindow 不会被误伤。
+     */
+    private static void installFloatingWindowRedPacket(XposedModule module, Feature f,
+                                                       ClassLoader cl) {
+        Class<?> cls = classOrNull(cl, "com.sina.weibo.view.FloatingWindow");
+        if (cls == null) {
+            HookKit.warn(module, f.id + " skip: optional class not found "
+                    + "com.sina.weibo.view.FloatingWindow");
+            return;
+        }
+        Method layout = HookKit.findMethodQuiet(cls, "onLayout",
+                boolean.class, int.class, int.class, int.class, int.class);
+        HookKit.install(module, f, "FloatingWindow#onLayout", layout, chain -> {
+            try {
+                Object result = chain.proceed();
+                hideRedPacketWindow(module, f, chain.getThisObject());
+                return result;
+            } catch (Throwable t) {
+                HookKit.error(module, f.id + " intercept error FloatingWindow#onLayout", t);
+                return chain.proceed();
+            }
+        });
+    }
+
+    private static void hideRedPacketWindow(XposedModule module, Feature f, Object obj) {
+        if (!(obj instanceof View)) {
+            return;
+        }
+        View view = (View) obj;
+        try {
+            if (view.getVisibility() == View.GONE) {
+                return;
+            }
+            Resources res = view.getResources();
+            String pkg = view.getContext().getPackageName();
+            int amountId = res.getIdentifier("init_amount_tv", "id", pkg);
+            int layoutId = res.getIdentifier("init_rp_layout_rl", "id", pkg);
+            if (amountId == 0 || layoutId == 0
+                    || view.findViewById(amountId) == null
+                    || view.findViewById(layoutId) == null) {
+                return;
+            }
+            HookKit.hit(module, f, "FloatingWindow red packet hidden");
+            view.setVisibility(View.GONE);
+        } catch (Throwable t) {
+            HookKit.warn(module, f.id + " FloatingWindow red packet check failed: " + t);
+        }
     }
 
     private static int installFloatingCanShow(XposedModule module, Feature f, ClassLoader cl) {
