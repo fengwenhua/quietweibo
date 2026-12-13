@@ -9,7 +9,8 @@
     `simg.s.weibo.com/ads/...` 图片路径与 `promotion` 字段。
   - 命中后隐藏整张卡并把布局高度压到 0，避免留下空白；普通热搜网格不受影响。
 - 新增图文详情“相关推荐”广告拦截：
-  - `NewCardBigPicView#update` 在 `DetailPageActivity` 中检查相邻标题是否含“广告”，
+  - `NewCardBigPicView#update` 检查相邻标题是否含“广告”，或带右侧关闭 X
+    （`DotIconView2` / `title_dot_right`）作为广告结构指纹，
     命中后把标题条、分割线、横幅整组隐藏并压 0 高；
   - 补充 `CardBigPic` 子项 `adid/promotion` 数据层识别和 `BannerItemView#bind` 兜底。
 - 兼容版本：16.12.1 / 16.12.0 / 16.11.0 / 16.10.3

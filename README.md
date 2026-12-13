@@ -278,8 +278,8 @@ Xposed 模块仓：
   vivo 等品牌横条（`CardCollapsableGridView`）按 `action_log` 的 `adid` 与
   `simg.s.weibo.com/ads/...` 图片路径识别，隐藏后同步把高度压到 0，不留空白。
 - **图文详情“相关推荐”**：标题条（“相关推荐/广告/X”）、分割线和 `NewCardBigPicView`
-  横幅是相邻的 RecyclerView item；`NewCardBigPicView#update` 命中详情页且前邻标题
-  含“广告”时，整组 `GONE + height=0`，不会只留一个空标题或横幅。
+  横幅是相邻的 RecyclerView item；`NewCardBigPicView#update` 在前邻标题含“广告”
+  或带关闭 X 时，整组 `GONE + height=0`，不会只留一个空标题或横幅。
 - **热搜推广词**：已按 `promotion`、`note`、`note_tag.text` 的“商/广告/推广/赞助”
   标记过滤，覆盖 `CardList` 与 `CardSearch` 两个载体（待逐页目视确认）。
 
