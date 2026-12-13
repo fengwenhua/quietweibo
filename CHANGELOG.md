@@ -1,5 +1,21 @@
 # 更新日志
 
+## 0.1.14 - 2026-12-14
+
+继续适配微博 16.12.1（versionCode 8311），补掉发现页品牌横条。
+
+- 新增 `CardCollapsableGridView#setCardInfo` 拦截：发现页“更多热搜”与
+  “热点/星品”Tab 之间的 vivo 等品牌横条（`CardGrid`）不是
+  `PageCardInfo#isAd()` 广告卡，改为检查 `CardGridItem` 的
+  `action_log`（`adid=...` / `mod_src=s_finder`）、
+  `simg.s.weibo.com/ads/...` 图片路径和 `promotion` 字段。
+- 命中后隐藏整张卡并把布局高度压到 0，不留下空白；普通热搜网格不受影响。
+- 新增图文详情“相关推荐”广告拦截：
+  `NewCardBigPicView#update` 判断详情页上下文与相邻标题里的“广告”文案，
+  把标题条、分割线、`NewCardBigPicView` 横幅整组隐藏并压 0 高；
+  同时保留 `CardBigPicItem` 的 `adid/promotion` 数据层识别和 `BannerItemView` 绑定兜底。
+- 锚点 63/63（新增品牌横条、相关推荐横幅锚点），84 个 JVM 单测通过。
+
 ## 0.1.13 - 2026-12-14
 
 适配微博 16.12.1（versionCode 8311）。

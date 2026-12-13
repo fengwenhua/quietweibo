@@ -311,6 +311,7 @@ final class FeedAdHooks {
         private static final String CARD_GROUP = "com.sina.weibo.card.model.CardGroup";
         private static final String CARD_GRID = "com.sina.weibo.card.model.CardGrid";
         private static final String CARD_GRID_ITEM = "com.sina.weibo.card.model.CardGridItem";
+        private static final String CARD_BIG_PIC = "com.sina.weibo.card.model.CardBigPic";
         private static final String CARD_MARQUEE = "com.sina.weibo.card.model.CardMarqueeAlpha";
         private static final String CARD285 = "com.sina.weibo.card.model.Card285Info";
         private static final String CARD_SPLICE = "com.sina.weibo.card.model.CardSpliceMultiple";
@@ -839,6 +840,9 @@ final class FeedAdHooks {
                 if (AD_CARD_CLASSES.contains(item.getClass().getName())) {
                     return true;
                 }
+                if (isBigPicModel(item.getClass()) && isBigPicAd(item)) {
+                    return true;
+                }
                 if (isAdByAnnotations(item)) {
                     return true;
                 }
@@ -1236,6 +1240,52 @@ final class FeedAdHooks {
                 if (t instanceof String && isAdImage((String) t)) {
                     return true;
                 }
+            }
+            return false;
+        }
+
+        /** CardBigPic 可能有子类，按继承链判断而不是精确类名。 */
+        private static boolean isBigPicModel(Class<?> cls) {
+            for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+                if (CARD_BIG_PIC.equals(c.getName())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** CardBigPic：图文详情“相关推荐”大图卡，任意子项带 adid/promotion 即广告。 */
+        private static boolean isBigPicAd(Object card) {
+            try {
+                Object raw = card.getClass().getMethod("getPicItems").invoke(card);
+                if (!(raw instanceof Object[])) {
+                    return false;
+                }
+                for (Object item : (Object[]) raw) {
+                    if (item == null) {
+                        continue;
+                    }
+                    Class<?> c = item.getClass();
+                    Object adid = c.getMethod("getAdid").invoke(item);
+                    if (adid instanceof String && !((String) adid).isEmpty()) {
+                        return true;
+                    }
+                    Object promo = c.getMethod("getAdPromotion").invoke(item);
+                    if (promo instanceof String && !((String) promo).isEmpty()) {
+                        return true;
+                    }
+                    Object top = c.getMethod("getAdTopTitle").invoke(item);
+                    if (top instanceof String && isAdTag((String) top)) {
+                        return true;
+                    }
+                    Object action = c.getMethod("getActionLog").invoke(item);
+                    if (action instanceof String
+                            && (((String) action).contains("adid=")
+                            || ((String) action).contains("mod_src=s_finder"))) {
+                        return true;
+                    }
+                }
+            } catch (Throwable ignored) {
             }
             return false;
         }

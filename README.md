@@ -4,8 +4,8 @@
 [libxposed](https://github.com/libxposed) Modern API 102，纯 Java 实现，独立 APK，
 不需要改包、不需要 Xposed 旧 API。
 
-> 当前版本 **0.1.13**，目标应用 **微博 16.12.1（versionCode 8311）**。
-> 已对 16.12.1 的 21 个应用 DEX 校验 **61/61 锚点**，并在真机日志确认全部功能挂载；
+> 当前版本 **0.1.14**，目标应用 **微博 16.12.1（versionCode 8311）**。
+> 已对 16.12.1 的 21 个应用 DEX 校验 **63/63 锚点**，并在真机日志确认全部功能挂载；
 > 16.12.0 / 16.11.0 / 16.10.3 也在兼容清单内。
 > 除静态锚点外，AD-14 会在运行时扫描 DEX 类名/结构补挂载点，尽量保证微博升级后仍可用。
 > ⚠️ 本项目与微博官方无任何关联，仅供学习、研究和个人设备使用。
@@ -43,7 +43,8 @@ Hook 目标来自对微博 16.10.3 / 16.11.0 / 16.12.0 / 16.12.1 `base.apk` 的�
 | 首页顶导 | `feedv2.home.service.ad.AdChannelService` | 首页顶部导航广告位 |
 | 下拉悬停 | `AdPullPauseOperatorServiceV2` / `DiscoverAdPullPauseOperatorServiceV2` | 首页/发现页下拉时插入的悬停广告 |
 | 大视窗/浮层/弹窗 | `HomeAdTopVisionService`、`StreamAdInsertService`、`HomeZoomAdDialogService`、`AdVisionFloatAnimateService`、`HomeZoomAdAnimServise` | “实时首页浮层”“大视窗”“首页弹窗” |
-| 发现页 | `DiscoverFlowAdService`、`com.sina.weibo.biz.discover.d` | 发现页广告流、浮层、`DiscoverAdDialogV2` |
+| 发现页 | `DiscoverFlowAdService`、`com.sina.weibo.biz.discover.d` | 发现页广告流、浮层、`DiscoverAdDialogV2`；热搜与频道 Tab 之间的品牌横条由 `CardCollapsableGridView` 识别隐藏 |
+| 图文详情 | `NewCardBigPicView` / `BannerItemView` | 正文底部“相关推荐”广告横幅（带“广告”标题与关闭 X）整组隐藏 |
 | 搜索/榜单 | `SearchAdService`、`RankAdService` | 搜索结果广告、榜单页广告 |
 | 退屏/切页 | `AdFeedExitWindowService`、`AdFeedStreamService` | 离开页面时的广告窗口/流 |
 | 广告重排 | `AdReOrderService` | 按位置把广告重排进信息流 |
@@ -70,7 +71,7 @@ Hook 目标来自对微博 16.10.3 / 16.11.0 / 16.12.0 / 16.12.1 `base.apk` 的�
 |---|---|---|
 | **QuietBox** | libxposed API 102 入口、`Feature/Config/HookState/Report/StatusProvider` 骨架、remote prefs、逐功能 fail-open、诊断页、DeferredInstall、设置页状态四态 | **直接以此为基础**复制工程骨架并替换 Feature/Hook |
 | **QuietMap** | Feature→Installer 注册表完整性校验；“零成功挂载才标 critical”；DexKit 只用于混淆类名 | 注册表/关键锚点判定沿用；未引入 DexKit（微博类名基本可读，混淆类用 DEX 真名） |
-| **TiebaQuiet** | 锚点表 + 运行时反射校验、诊断状态机、展示层兜底 | 增加了 `tools/check-anchors.py`，对静态 DEX 校验全部 61 个锚点 |
+| **TiebaQuiet** | 锚点表 + 运行时反射校验、诊断状态机、展示层兜底 | 增加了 `tools/check-anchors.py`，对静态 DEX 校验全部 63 个锚点 |
 
 与参考项目最大的差异：**微博没有整体加固**。r0dump 抓到的 21 个应用 DEX 与
 `base.apk` 逐字节一致，因此不需要 NIS/易盾那套“等壳解密后再安装”的复杂逻辑；
@@ -157,7 +158,7 @@ AD-14 只读取 APK 内 `classes*.dex` 的类名（不加载、不执行目标�
 | AD-04 | `AdChannelService#onInit` |
 | AD-05 | `AdPullPauseOperatorServiceV2#onInit`、`DiscoverAdPullPauseOperatorServiceV2#onInit` |
 | AD-06 | `HomeAdTopVisionService#onInit`、`StreamAdInsertService#onInit`、`HomeZoomAdDialogService#onInit`、`AdVisionFloatAnimateService#onInitView`、`HomeZoomAdAnimServise#onInitView` |
-| AD-07 | `DiscoverFlowAdService#onInit`、`com.sina.weibo.biz.discover.d#show`；`CardMarqueeAlpha#getAdTag/getItems`（通栏广告）、`CardSpliceMultiple#getAdTag/getSubItems` + `CardSpliceMultipleItem#getPromotion/getAdVideoInfo`（拼图广告）、`Card285Info` 的 `cover/video#getAdTag` |
+| AD-07 | `DiscoverFlowAdService#onInit`、`com.sina.weibo.biz.discover.d#show`；`CardMarqueeAlpha#getAdTag/getItems`（通栏广告）、`CardSpliceMultiple#getAdTag/getSubItems` + `CardSpliceMultipleItem#getPromotion/getAdVideoInfo`（拼图广告）、`Card285Info` 的 `cover/video#getAdTag`；`CardCollapsableGridView#setCardInfo`（按 `action_log` 的 `adid` / ads 图片路径识别发现页品牌横条）；`NewCardBigPicView#update` + `BannerItemView#bind`（图文详情“相关推荐”横幅） |
 | AD-08 | `SearchAdService#onInit`、`RankAdService#onInitSafe` |
 | AD-09 | `AdFeedExitWindowService#onInitView`、`AdFeedStreamService#onInitView` |
 | AD-10 | `AdReOrderService#onInitView`、`DetailAdReOrderService#onInitView` |
@@ -178,7 +179,7 @@ python3 tools/check-anchors.py <dex 目录或文件...>
 
 2026-11-08 对 16.10.3 的 21 个应用 DEX 体检结果：**60 个锚点全部 OK**；
 2026-12-06 对 16.12.0 的 21 个应用 DEX 复验：**60 个锚点全部 OK**；
-2026-12-14 对 16.12.1 的 21 个应用 DEX 复验：**61 个锚点全部 OK，0 个必需锚点缺失**。
+2026-12-14 对 16.12.1 的 21 个应用 DEX 复验：**63 个锚点全部 OK，0 个必需锚点缺失**。
 
 ---
 
@@ -273,9 +274,12 @@ Xposed 模块仓：
 - **评论区**：`UNIQLO` 等带“广告”标记的评论卡移除。
 - **首页红包浮层**：0.1.13 起对 `com.sina.weibo.view.FloatingWindow` 做子 View id
   精准识别，隐藏“必得 xx 元 / 点击激活”红包，不影响直播、通知等正常悬浮窗。
-- **发现页**：热搜下方的两卡通栏广告移除。
-
-仍可能残留：H5/小程序内部网页广告。
+- **发现页**：热搜下方的两卡通栏广告移除；热搜与“热点/星品”Tab 之间的
+  vivo 等品牌横条（`CardCollapsableGridView`）按 `action_log` 的 `adid` 与
+  `simg.s.weibo.com/ads/...` 图片路径识别，隐藏后同步把高度压到 0，不留空白。
+- **图文详情“相关推荐”**：标题条（“相关推荐/广告/X”）、分割线和 `NewCardBigPicView`
+  横幅是相邻的 RecyclerView item；`NewCardBigPicView#update` 命中详情页且前邻标题
+  含“广告”时，整组 `GONE + height=0`，不会只留一个空标题或横幅。
 - **热搜推广词**：已按 `promotion`、`note`、`note_tag.text` 的“商/广告/推广/赞助”
   标记过滤，覆盖 `CardList` 与 `CardSearch` 两个载体（待逐页目视确认）。
 
@@ -283,7 +287,7 @@ Xposed 模块仓：
 
 已知限制：
 
-- 已真机验证核心场景；静态锚点 61/61 只说明类/方法存在，其它页面仍需逐项验证。
+- 已真机验证核心场景；静态锚点 63/63 只说明类/方法存在，其它页面仍需逐项验证。
 - 广告服务被跳过的是 `onInit/onInitView`；如果某版本把广告初始化挪到别处，诊断页会显示
   `registered` 但 `hit 0`，可据此重新定位。
 - 信息流过滤依据 `mblogtype/promotion/adObject/fromTopVision/is_ad_card`；若服务端换用
